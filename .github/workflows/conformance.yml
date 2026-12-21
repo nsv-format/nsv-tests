@@ -30,17 +30,9 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: Clone nsv-java
-        id: clone
-        run: |
-          git clone --depth 1 https://github.com/nsv-format/nsv-java.git /tmp/nsv-java
-          echo "deps=$(sha256sum < /tmp/nsv-java/pom.xml | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository
-          key: maven-${{ steps.clone.outputs.deps }}
       - name: Build helpers
         run: |
+          git clone --depth 1 https://github.com/nsv-format/nsv-java.git /tmp/nsv-java
           cp .github/roundtrip/Roundtrip.java /tmp/nsv-java/src/main/java/org/nsvformat/
           cp .github/decode-check/DecodeCheck.java /tmp/nsv-java/src/main/java/org/nsvformat/
           scripts/retry.sh mvn -q -U -f /tmp/nsv-java/pom.xml compile
@@ -54,19 +46,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Clone nsv-scala
-        id: clone
-        run: |
-          git clone --depth 1 https://github.com/nsv-format/nsv-scala.git /tmp/nsv-scala
-          cd /tmp/nsv-scala
-          echo "deps=$(cat build.sbt project/build.properties project/plugins.sbt | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/coursier
-            ~/.sbt
-            ~/.ivy2/cache
-          key: sbt-${{ steps.clone.outputs.deps }}
       - uses: coursier/setup-action@v1
         with:
           apps: ''  # sbt is installed below, with retries
@@ -77,6 +56,7 @@ jobs:
       - name: Build helpers
         run: |
           retry="$PWD/scripts/retry.sh"
+          git clone --depth 1 https://github.com/nsv-format/nsv-scala.git /tmp/nsv-scala
           cp .github/roundtrip/Roundtrip.scala /tmp/nsv-scala/src/
           cp .github/decode-check/DecodeCheck.scala /tmp/nsv-scala/src/
           cd /tmp/nsv-scala && "$retry" sbt -batch compile
