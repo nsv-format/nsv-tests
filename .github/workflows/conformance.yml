@@ -80,6 +80,8 @@ jobs:
         env:
           NSV_ROUNDTRIP_DIR: node .github/roundtrip/roundtrip.js
           NSV_DECODE_CHECK: node .github/decode-check/decode_check.js
+          # champernowne-fixed peaks above V8's default ~2 GB heap
+          NODE_OPTIONS: --max-old-space-size=4096
 
   rust:
     runs-on: ubuntu-latest
